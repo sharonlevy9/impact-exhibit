@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit gateway</title>
+<style>
+  :root { --bg:#0d0f14; --card:#161a22; --line:#262c38; --ink:#eef1f6; --dim:#8b93a4;
+          --ok:#3cf2c0; --warn:#ffb020; --bad:#ff4d6d; --mono: ui-monospace, Consolas, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:16px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 auto 0 0; }
+  .pill { display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:var(--card);
+          border:1px solid var(--line); font-size:13px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#555; flex:none; }
+  .dot.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); } .dot.warn { background:var(--warn); } .dot.bad { background:var(--bad); }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; padding:18px 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .card h2 { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin:0 0 12px; }
+  .wide { grid-column: 1 / -1; }
+  input[type=text], input[type=password] { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--line);
+          background:#0b0d12; color:var(--ink); font:14px var(--mono); }
+  button { padding:9px 14px; border-radius:9px; border:1px solid var(--line); background:#222937; color:var(--ink);
+           font:600 14px system-ui, sans-serif; cursor:pointer; }
+  button.primary { background:var(--ok); color:#05140f; border-color:transparent; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .muted { color:var(--dim); font-size:13px; }
+  .banner { display:none; margin:12px 22px 0; padding:10px 14px; border-radius:10px; background:#3a1220; border:1px solid var(--bad); }
+  .banner.on { display:block; }
+  #log { height:300px; overflow:auto; background:#0a0c10; border-radius:10px; padding:10px; font:12.5px/1.55 var(--mono); }
+  #log .t { color:#5c6577; } #log .in { color:var(--ok); } #log .out { color:#7fb2ff; } #log .warn { color:var(--warn); } #log .bad { color:var(--bad); }
+  .qr { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .qr .code { background:#fff; padding:10px; border-radius:10px; line-height:0; }
+  .qr .code svg { width:170px; height:170px; }
+  .qr a { color:var(--ok); word-break:break-all; font:13px var(--mono); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td { padding:6px 4px; border-bottom:1px solid var(--line); }
+  #big { position:fixed; inset:0; z-index:10; background:#fff; color:#111; display:none; flex-direction:column;
+         align-items:center; justify-content:center; gap:18px; cursor:pointer; }
+  #big.on { display:flex; }
+  #big .stat { display:flex; gap:28px; font:600 20px system-ui, sans-serif; }
+  #big .stat span { display:flex; gap:8px; align-items:center; }
+  #big .code svg { width:min(70vh, 80vw); height:min(70vh, 80vw); }
+  #big h1 { font:900 48px/1 var(--mono); margin:0; letter-spacing:-.02em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Exhibit gateway</h1>
+  <div class="pill"><span class="dot" id="ablyDot"></span>Ably: <b id="ablyState">no key</b></div>
+  <div class="pill"><span class="dot" id="usbDot"></span>micro:bit: <b id="usbState">Not connected</b></div>
+</header>
+<div class="banner" id="garbled">Messages from the micro:bit are <b>arriving garbled</b>. Another program (usually a MakeCode tab
+  connected to the micro:bit) is reading the USB port. Close every MakeCode tab, then unplug and replug the gateway micro:bit.</div>
+<div class="banner" id="noSerial">This browser can't talk to USB. Open this page in <b>Chrome</b> or <b>Edge</b> on a laptop.</div>
+
+<main>
+  <section class="card">
+    <h2>1 · Ably (internet)</h2>
+    <div id="keyEntry">
+      <input type="password" id="keyInput" placeholder="Paste the gateway key (xxxx.yyyy:zzzz)" autocomplete="off">
+      <div class="row"><button class="primary" id="keySave">Connect</button>
+        <span class="muted">Saved in this browser only. Use the <b>gateway</b> key, never Root.</span></div>
+    </div>
+    <div id="keyShown" style="display:none">
+      <div>Key: <code id="keyName"></code></div>
+      <div class="row"><button id="keyReplace">Replace key</button><button id="keyForget">Forget key</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Gateway micro:bit (USB)</h2>
+    <div class="muted">Close all MakeCode tabs first. Plug the gateway micro:bit into this laptop.</div>
+    <div class="row"><button class="primary" id="usbConnect">Connect micro:bit</button><button id="usbDisconnect" disabled>Disconnect</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Stations</h2>
+    <table id="stations"></table>
+  </section>
+
+  <section class="card">
+    <h2>QR for visitors</h2>
+    <div class="qr"><div class="code" id="qrSmall"></div>
+      <div><a id="phoneLink" target="_blank"></a><div class="row"><button id="fullBtn">Full screen</button></div></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Test without hardware</h2>
+    <div class="muted">Pretend the gateway micro:bit received this by radio:</div>
+    <div class="row"><input type="text" id="simLine" value="crack:HIT" style="flex:1"><button id="simBtn">Pretend received</button></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<div id="big" title="Click to close">
+  <div class="stat"><span><i class="dot" id="bigNetDot"></i><span id="bigNet">Internet: …</span></span>
+                    <span><i class="dot" id="bigUsbDot"></i><span id="bigUsb">micro:bit: …</span></span></div>
+  <h1>IMPACT</h1>
+  <div class="code" id="qrBig"></div>
+  <div style="font:600 22px system-ui">Scan with your phone camera</div>
+</div>
+
+<script src="../lib/ably.min.js"></script>
+<script src="../lib/qrcode.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // Projects whose stations this gateway looks after (presence -> PLACED / LEFT).
+  // Messages from any project are forwarded to phones.
+  const PROJECTS = ["crack"];
+  const PHONE_PAGE = "../projects/crack/";
+  const MSG_RE = /^([a-z0-9-]{1,10}):([A-Z0-9_]{1,8})$/;
+  const KEY_STORE = "gateway-ably-key";
+
+  const $ = id => document.getElementById(id);
+
+  // ---------------------------------------------------------------- log
+  function log(text, cls) {
+    const el = $("log");
+    const line = document.createElement("div");
+    const t = new Date().toLocaleTimeString();
+    line.innerHTML = `<span class="t">${t}</span> <span class="${cls || ""}"></span>`;
+    line.lastChild.textContent = text;
+    el.appendChild(line);
+    while (el.childElementCount > 400) el.firstChild.remove();
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ---------------------------------------------------------------- status
+  const st = { ably: "none", usb: "off" };
+  function setAbly(state, text) {
+    st.ably = state;
+    $("ablyDot").className = "dot " + ({ connected: "ok", connecting: "warn", none: "" }[state] || "bad");
+    $("ablyState").textContent = text;
+    $("bigNetDot").className = $("ablyDot").className;
+    $("bigNet").textContent = "Internet: " + (state === "connected" ? "connected" : "not connected");
+  }
+  function setUsb(state, text) {
+    st.usb = state;
+    $("usbDot").className = "dot " + ({ ready: "ok", opening: "warn", off: "" }[state] || "bad");
+    $("usbState").textContent = text;
+    $("bigUsbDot").className = $("usbDot").className;
+    $("bigUsb").textContent = "micro:bit: " + (state === "ready" ? "ready" : "not ready");
+    $("usbConnect").disabled = state === "ready" || state === "opening" || state === "noreply";
+    $("usbDisconnect").disabled = state === "off";
+  }
+
+  // ---------------------------------------------------------------- stations
+  const stations = {};   // project -> { occupied, last }
+  function renderStations() {
+    $("stations").innerHTML = PROJECTS.map(p => {
+      const s = stations[p] || {};
+      return `<tr><td><b>${p}</b></td><td>${s.occupied ? "📱 phone in place" : "— free"}</td>` +
+             `<td class="muted">${s.last || ""}</td></tr>`;
+    }).join("");
+  }
+  renderStations();
+
+  // ================================================================ ABLY
+  let client = null;
+  const channels = {};
+
+  function startAbly(key) {
+    stopAbly();
+    setAbly("connecting", "connecting…");
+    client = AblyPubSub.createClient({ key: key, clientId: "gateway", echoMessages: false });
+    client.connection.on(change => {
+      const s = change.current;
+      if (s === "connected") { setAbly("connected", "Connected"); log("Ably connected", "in"); PROJECTS.forEach(updatePresence); }
+      else if (s === "connecting") setAbly("connecting", "connecting…");
+      else if (s === "disconnected") setAbly("connecting", "Reconnecting…");
+      else if (s === "suspended") setAbly("bad", "Offline");
+      else if (s === "failed") {
+        const why = change.reason ? change.reason.message : "";
+        setAbly("bad", "Failed");
+        log("Ably failed: " + why, "bad");
+      }
+    });
+    PROJECTS.forEach(p => {
+      const ch = client.channels.get("exhibit:" + p);
+      channels[p] = ch;
+      ch.presence.subscribe(() => updatePresence(p)).catch(e => log("presence " + p + ": " + e.message, "bad"));
+    });
+    // phones -> micro:bits
+    const phoneCh = client.channels.get("phone");
+    phoneCh.subscribe("send", msg => {
+      const d = msg.data || {};
+      const line = d.project + ":" + d.cmd;
+      if (!MSG_RE.test(line) || line.length > 19) { log("ignored phone message: " + JSON.stringify(d), "warn"); return; }
+      log("phone " + (msg.clientId || "?") + " says " + line, "in");
+      toMicrobit(line);
+    }).catch(e => log("phone channel: " + e.message, "bad"));
+  }
+  function stopAbly() {
+    if (client) { try { client.close(); } catch (e) {} }
+    client = null;
+    setAbly("none", "no key");
+  }
+
+  async function updatePresence(p) {
+    const ch = channels[p];
+    if (!ch) return;
+    let members;
+    try { members = await ch.presence.get(); } catch (e) { return; }
+    const occupied = members.length > 0;
+    const s = stations[p] || (stations[p] = {});
+    if (s.occupied !== occupied) {
+      s.occupied = occupied;
+      renderStations();
+      toMicrobit(p + ":" + (occupied ? "PLACED" : "LEFT"));
+    }
+  }
+
+  function publish(project, cmd) {
+    if (!client || client.connection.state !== "connected") {
+      log(`not sent to phones — Ably isn't connected (${project}:${cmd})`, "bad");
+      return;
+    }
+    client.channels.get("exhibit:" + project).publish(cmd, { at: Date.now() })
+      .catch(e => log("publish failed: " + e.message, "bad"));
+  }
+
+  // key UI
+  function showKeyUI() {
+    let key = null;
+    try { key = localStorage.getItem(KEY_STORE); } catch (e) {}
+    $("keyEntry").style.display = key ? "none" : "";
+    $("keyShown").style.display = key ? "" : "none";
+    if (key) { $("keyName").textContent = key.split(":")[0]; startAbly(key); }
+    else stopAbly();
+  }
+  $("keySave").onclick = () => {
+    const k = $("keyInput").value.trim();
+    if (!/^[^:\s]+\.[^:\s]+:[^\s]+$/.test(k)) { alert("That doesn't look like an Ably key (xxxx.yyyy:zzzz)."); return; }
+    try { localStorage.setItem(KEY_STORE, k); } catch (e) {}
+    $("keyInput").value = "";
+    showKeyUI();
+  };
+  $("keyReplace").onclick = () => { $("keyEntry").style.display = ""; $("keyShown").style.display = "none"; $("keyInput").focus(); };
+  $("keyForget").onclick = () => {
+    if (!confirm("Remove the saved key from this browser?")) return;
+    try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+    showKeyUI();
+    log("key removed from this browser", "warn");
+  };
+
+  // ================================================================ USB (Web Serial)
+  let port = null, reader = null, writer = null;
+  let gotReady = false, lastAlive = 0, helloTimer = 0;
+  const enc = new TextEncoder();
+  const recent = new Map();   // dedupe: line -> time
+  let garbledTimes = [];
+
+  if (!("serial" in navigator)) {
+    $("noSerial").classList.add("on");
+    $("usbConnect").disabled = true;
+  } else {
+    navigator.serial.addEventListener("connect", e => { if (!port) { log("micro:bit plugged in", "in"); openPort(e.target || e.port); } });
+    navigator.serial.addEventListener("disconnect", e => { if (port && (e.target === port || e.port === port)) { log("micro:bit unplugged", "warn"); closePort(); } });
+    navigator.serial.getPorts().then(ports => { if (ports.length && !port) openPort(ports[0]); });
+  }
+  setUsb("off", "Not connected");
+
+  $("usbConnect").onclick = async () => {
+    try {
+      const p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0d28 }] });
+      openPort(p);
+    } catch (e) { if (e.name !== "NotFoundError") log("USB: " + e.message, "bad"); }
+  };
+  $("usbDisconnect").onclick = () => closePort(true);
+
+  async function openPort(p) {
+    if (port) return;
+    port = p;
+    setUsb("opening", "connecting…");
+    try {
+      // tiny read buffer: with the default (255 bytes) messages arrive in bursts every few seconds
+      await port.open({ baudRate: 115200, bufferSize: 16 });
+    } catch (e) {
+      log("Could not open the micro:bit: " + e.message + " (is a MakeCode tab connected to it?)", "bad");
+      port = null; setUsb("bad", "problem — unplug & replug");
+      return;
+    }
+    writer = port.writable.getWriter();
+    gotReady = false; lastAlive = 0;
+    readLoop();
+    let tries = 0;
+    const hello = () => {
+      if (gotReady || !port) return;
+      if (tries++ >= 3) { setUsb("noreply", "Connected, but no reply"); log("Connected, but no reply — wrong/old program on the gateway micro:bit, or replug", "bad"); return; }
+      writeRaw("gateway:HELLO");
+      helloTimer = setTimeout(hello, 1500);
+    };
+    helloTimer = setTimeout(hello, 600);
+  }
+
+  async function closePort(forget) {
+    clearTimeout(helloTimer);
+    const p = port; port = null;
+    try { if (reader) await reader.cancel(); } catch (e) {}
+    try { if (reader) reader.releaseLock(); } catch (e) {}
+    try { if (writer) { writer.releaseLock(); } } catch (e) {}
+    try { if (p) await p.close(); } catch (e) {}
+    try { if (forget && p && p.forget) await p.forget(); } catch (e) {}
+    reader = null; writer = null;
+    setUsb("off", "Not connected");
+  }
+
+  async function readLoop() {
+    const dec = new TextDecoder();
+    let buf = "";
+    try {
+      reader = port.readable.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i);
+          buf = buf.slice(i + 1);
+          handleLine(line, false);
+        }
+        if (buf.length > 200) buf = buf.slice(-200);
+      }
+    } catch (e) {
+      if (port) log("USB read stopped: " + e.message, "warn");
+    } finally {
+      try { reader && reader.releaseLock(); } catch (e) {}
+      if (port) closePort();
+    }
+  }
+
+  function writeRaw(line) {
+    if (!writer) return false;
+    writer.write(enc.encode(line + "\n")).catch(e => log("USB write failed: " + e.message, "bad"));
+    return true;
+  }
+  function toMicrobit(line) {
+    if (writeRaw(line)) log("→ radio " + line, "out");
+    else log("→ radio " + line + "  (not sent — micro:bit not connected)", "warn");
+  }
+
+  function markReady() {
+    if (!gotReady) {
+      gotReady = true;
+      clearTimeout(helloTimer);
+      setUsb("ready", "Connected — gateway ready");
+      log("gateway micro:bit answered", "in");
+      // tell the stations the current state
+      PROJECTS.forEach(p => { const s = stations[p]; if (s && s.occupied) toMicrobit(p + ":PLACED"); });
+    }
+  }
+
+  function handleLine(raw, simulated) {
+    const line = raw.trim();
+    if (!line) return;                     // the padding lines of spaces
+    if (line === "gateway:ALIVE") { lastAlive = Date.now(); markReady(); return; }
+    if (line === "gateway:READY") { lastAlive = Date.now(); markReady(); return; }
+    const m = MSG_RE.exec(line);
+    if (!m) {
+      log("ignored: " + JSON.stringify(line), "warn");
+      const now = Date.now();
+      garbledTimes = garbledTimes.filter(t => now - t < 30000).concat(now);
+      if (garbledTimes.length >= 3) $("garbled").classList.add("on");
+      return;
+    }
+    // project micro:bits send everything twice: ignore the copy
+    const now = Date.now();
+    if (!simulated && recent.has(line) && now - recent.get(line) < 600) return;
+    recent.set(line, now);
+
+    const [, project, cmd] = m;
+    if (project === "gateway") return;
+    const s = stations[project] || (stations[project] = {});
+    s.last = cmd + " at " + new Date().toLocaleTimeString();
+    renderStations();
+
+    if (cmd === "HELLO") {               // a station just switched on: tell it whether a phone is there
+      log(`radio → ${line}  (station switched on)`, "in");
+      toMicrobit(project + ":" + (s.occupied ? "PLACED" : "LEFT"));
+      return;
+    }
+    log((simulated ? "(test) " : "") + "radio → " + line, "in");
+    publish(project, cmd);
+  }
+
+  // heartbeat watch
+  setInterval(() => {
+    if (st.usb === "ready" && lastAlive && Date.now() - lastAlive > 5000) {
+      const s = Math.round((Date.now() - lastAlive) / 1000);
+      if (s % 5 === 0) log(`USB delay: nothing from the gateway micro:bit for ${s} s`, "warn");
+      if (s > 12) setUsb("bad", "no reply — unplug & replug");
+    }
+  }, 1000);
+
+  // ---------------------------------------------------------------- test box
+  $("simBtn").onclick = () => handleLine($("simLine").value, true);
+
+  // ---------------------------------------------------------------- QR
+  const phoneUrl = new URL(PHONE_PAGE, location.href).href;
+  $("phoneLink").href = phoneUrl; $("phoneLink").textContent = phoneUrl;
+  function qrSvg() { const q = qrcode(0, "M"); q.addData(phoneUrl); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  $("qrSmall").innerHTML = qrSvg();
+  $("qrBig").innerHTML = qrSvg();
+  $("fullBtn").onclick = () => { $("big").classList.add("on"); document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); };
+  $("big").onclick = () => { $("big").classList.remove("on"); if (document.fullscreenElement) document.exitFullscreen(); };
+
+  // keep the laptop screen awake
+  async function wake() { try { await navigator.wakeLock.request("screen"); } catch (e) {} }
+  wake(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
+
+  showKeyUI();
+  log("gateway page loaded");
+})();
+</script>
+</body>
+</html>

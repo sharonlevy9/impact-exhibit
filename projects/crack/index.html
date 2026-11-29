@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>IMPACT</title>
+<style>
+  :root {
+    --bg: #07070b;
+    --ink: #f4f4f8;
+    --dim: #8a8a9a;
+    --accent: #3cf2c0;
+    --accent2: #ff3d7f;
+    --card: #12121a;
+    --line: #262633;
+    --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  #app { position: fixed; inset: 0; }
+  .screen {
+    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center;
+    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  }
+  .screen.on { display: flex; }
+
+  /* background grid, game-ish */
+  #app::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%);
+  }
+
+  /* ---------- start ---------- */
+  .kicker { font: 600 12px/1 var(--mono); letter-spacing: .32em; color: var(--accent); text-transform: uppercase; }
+  .title {
+    font: 900 clamp(56px, 19vw, 104px)/0.95 var(--mono); letter-spacing: -.02em; margin: 14px 0 6px;
+    text-shadow: 3px 0 var(--accent2), -3px 0 var(--accent);
+  }
+  .sub { color: var(--dim); max-width: 28ch; margin: 0 auto 44px; }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font: 800 18px/1 var(--mono); letter-spacing: .18em;
+    padding: 20px 34px; border-radius: 14px; background: var(--accent); color: #04120d;
+    box-shadow: 0 0 0 4px #3cf2c033, 0 10px 40px #3cf2c055; text-transform: uppercase;
+  }
+  .btn:active { transform: translateY(2px) scale(.98); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 12px #3cf2c000, 0 10px 50px #3cf2c088; } }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .status {
+    position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom));
+    font: 12px/1 var(--mono); color: var(--dim); display: flex; gap: 8px; justify-content: center; align-items: center;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; }
+  .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot.warn { background: #ffb020; }
+  .dot.bad { background: var(--accent2); }
+
+  /* ---------- how to ---------- */
+  .howto h2 { font: 800 14px/1 var(--mono); letter-spacing: .3em; color: var(--accent); margin: 0 0 22px; }
+  .step {
+    width: min(100%, 360px); display: flex; gap: 16px; align-items: center; text-align: left;
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 12px;
+  }
+  .num {
+    flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    font: 800 16px/1 var(--mono); background: #3cf2c022; color: var(--accent);
+  }
+  .step b { display: block; font-size: 17px; }
+  .step span { color: var(--dim); font-size: 14px; }
+  .anim { flex: none; width: 56px; height: 56px; display: grid; place-items: center; margin-left: auto; }
+  .flip { width: 22px; height: 40px; border-radius: 5px; border: 2px solid var(--ink); position: relative;
+          animation: flip 3s ease-in-out infinite; transform-style: preserve-3d; }
+  .flip::after { content: ""; position: absolute; inset: 3px; border-radius: 2px; background: var(--accent); opacity: .8; }
+  @keyframes flip {
+    0%, 20% { transform: rotateX(0) translateY(0); }
+    50% { transform: rotateX(180deg) translateY(-6px); }
+    70%, 100% { transform: rotateX(180deg) translateY(8px); }
+  }
+  .press { width: 40px; height: 40px; border-radius: 50%; background: var(--accent2); box-shadow: 0 6px 0 #8a1d44;
+           animation: press 1.4s ease-in-out infinite; }
+  @keyframes press { 0%, 60%, 100% { transform: translateY(0); box-shadow: 0 6px 0 #8a1d44; }
+                     70%, 85% { transform: translateY(5px); box-shadow: 0 1px 0 #8a1d44; } }
+  .waiting { margin-top: 22px; font: 600 13px/1 var(--mono); letter-spacing: .12em; color: var(--dim); }
+  .waiting i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+               margin-right: 8px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #exitBtn {
+    position: fixed; z-index: 50; top: calc(12px + env(safe-area-inset-top)); right: 12px;
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #0009;
+    color: var(--ink); font-size: 20px; display: none; cursor: pointer;
+  }
+  #exitBtn.on { display: block; }
+
+  .msg h2 { font: 800 26px/1.2 system-ui, sans-serif; margin: 0 0 10px; }
+  .msg p { color: var(--dim); margin: 0 auto 28px; max-width: 30ch; }
+  .big { font-size: 54px; margin-bottom: 8px; }
+
+  /* ---------- damage (cracked screen) ---------- */
+  #damage { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; }
+  #damage.on { display: block; }
+  #damage svg, #damage canvas, #damage .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #flash { position: fixed; inset: 0; z-index: 45; background: #fff; opacity: 0; pointer-events: none; }
+  .shake { animation: shake .35s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake {
+    10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); }
+    30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); }
+  }
+  .broken #app { filter: contrast(1.15) saturate(.75) brightness(.8); }
+  .lcdline { position: absolute; top: 0; bottom: 0; animation: flick 2.3s infinite steps(1); }
+  @keyframes flick { 0% { opacity: .95; } 37% { opacity: .55; } 41% { opacity: 1; } 73% { opacity: .2; } 76% { opacity: .9; } }
+  #hint {
+    position: fixed; z-index: 46; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom));
+    text-align: center; font: 11px/1 var(--mono); color: #fff6; letter-spacing: .1em;
+    opacity: 0; transition: opacity 2s; pointer-events: none;
+  }
+  #hint.on { opacity: 1; }
+  #tapCatcher { position: fixed; inset: 0; z-index: 47; display: none; }
+  #tapCatcher.on { display: block; }
+
+  /* demo bar */
+  #demoBar { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+             bottom: calc(40px + env(safe-area-inset-bottom)); display: none; gap: 8px; }
+  #demoBar.on { display: flex; }
+  #demoBar button { font: 700 13px/1 var(--mono); padding: 10px 14px; border-radius: 10px; border: 1px dashed #ffb020;
+                    background: #1a1408; color: #ffb020; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 1. GET STARTED -->
+  <section class="screen on" id="s-start">
+    <div class="kicker" data-t="kicker"></div>
+    <div class="title" data-t="title"></div>
+    <p class="sub" data-t="subtitle"></p>
+    <button class="btn pulse" id="startBtn" data-t="start"></button>
+    <div class="status"><span class="dot" id="netDot"></span><span id="netText">…</span></div>
+  </section>
+
+  <!-- 2. HOW TO PLAY -->
+  <section class="screen howto" id="s-howto">
+    <h2 data-t="howtoTitle"></h2>
+    <div class="step">
+      <div class="num">1</div>
+      <div><b data-t="step1"></b><span data-t="step1sub"></span></div>
+      <div class="anim"><div class="flip"></div></div>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <div><b data-t="step2"></b><span data-t="step2sub"></span></div>
+      <div class="anim"><div class="press"></div></div>
+    </div>
+    <div class="waiting"><i></i><span data-t="waiting"></span></div>
+  </section>
+
+  <!-- busy / error / lost -->
+  <section class="screen msg" id="s-busy">
+    <div class="big">⏳</div>
+    <h2 data-t="busyTitle"></h2>
+    <p data-t="busyText"></p>
+    <button class="btn" id="retryBtn" data-t="retry"></button>
+  </section>
+
+  <section class="screen msg" id="s-error">
+    <div class="big">📡</div>
+    <h2 data-t="errorTitle"></h2>
+    <p id="errorText"></p>
+    <button class="btn" id="errorRetryBtn" data-t="retry"></button>
+  </section>
+
+  <section class="screen msg" id="s-lost">
+    <div class="big">⏸</div>
+    <h2 data-t="lostTitle"></h2>
+    <p data-t="lostText"></p>
+    <button class="btn" id="lostBtn" data-t="again"></button>
+  </section>
+
+  <!-- 4. REVEAL -->
+  <section class="screen msg" id="s-reveal">
+    <div class="big">😅</div>
+    <h2 data-t="revealTitle"></h2>
+    <p data-t="revealText"></p>
+    <div class="row">
+      <button class="btn" id="againBtn" data-t="again"></button>
+      <button class="btn ghost" id="doneBtn" data-t="exit"></button>
+    </div>
+  </section>
+</div>
+
+<button id="exitBtn" aria-label="Exit">✕</button>
+<div id="damage"></div>
+<div id="flash"></div>
+<div id="hint" data-t="hint"></div>
+<div id="tapCatcher"></div>
+<div id="demoBar"><button id="demoHit">DEMO: HIT</button></div>
+
+<script src="../../lib/ably.min.js"></script>
+<script src="../../lib/config.js"></script>
+<script src="../../lib/exhibit.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ===================== settings =====================
+  const PROJECT = "crack";
+  const params = new URLSearchParams(location.search);
+  // Where the crack starts, as a fraction of the screen (0..1). Match it to where the solenoid hits.
+  // e.g. ?x=0.5&y=0.3   (the phone lies face-down, so left/right are mirrored compared to the stand)
+  const IMPACT_X = clamp(parseFloat(params.get("x")) || 0.5, 0.05, 0.95);
+  const IMPACT_Y = clamp(parseFloat(params.get("y")) || 0.55, 0.05, 0.95);
+  const HINT_AFTER_MS = 5000;   // when the faint "tap" hint appears on the cracked screen
+
+  // All the words on the page — translate here.
+  const TEXT = {
+    kicker: "Interactive station",
+    title: "IMPACT",
+    subtitle: "A short experiment with your phone. Takes 20 seconds.",
+    start: "Press start",
+    howtoTitle: "HOW TO PLAY",
+    step1: "Phone on the stand",
+    step1sub: "Screen facing down",
+    step2: "Press the button",
+    step2sub: "On the stand, then lift your phone",
+    waiting: "WAITING FOR THE BUTTON",
+    busyTitle: "Station in use",
+    busyText: "Someone is playing right now. Wait for them to finish, then try again.",
+    retry: "Try again",
+    errorTitle: "No connection",
+    lostTitle: "Paused",
+    lostText: "You left the page, so the station was freed for the next visitor.",
+    again: "Play again",
+    exit: "Exit",
+    hint: "tap the screen",
+    revealTitle: "Relax — your phone is fine.",
+    revealText: "Not a single pixel was harmed. It was just an image.",
+    thanks: "Thanks for visiting!",
+    netConnecting: "connecting…",
+    netOnline: "online",
+    netOffline: "offline",
+    netDemo: "demo mode",
+  };
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = TEXT[el.dataset.t] || ""; });
+
+  // ===================== screens =====================
+  let state = "start";
+  const exitBtn = document.getElementById("exitBtn");
+  function show(name) {
+    state = name;
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
+    exitBtn.classList.toggle("on", name === "howto" || name === "reveal");
+    document.getElementById("demoBar").classList.toggle("on", Exhibit.isDemo && name === "howto");
+  }
+
+  // ===================== connection =====================
+  const netDot = document.getElementById("netDot");
+  const netText = document.getElementById("netText");
+  let lastError = "";
+  Exhibit.init({
+    project: PROJECT,
+    onStatus(s, detail) {
+      netDot.className = "dot " + ({ online: "ok", demo: "warn", connecting: "warn" }[s] || "bad");
+      netText.textContent = { online: TEXT.netOnline, demo: TEXT.netDemo, connecting: TEXT.netConnecting }[s]
+        || (TEXT.netOffline + (detail ? " — " + detail : ""));
+      if (s === "error" || s === "offline") lastError = detail || "";
+    },
+    onCommand(cmd) {
+      if (cmd === "HIT") hit();
+    },
+    onLost() {
+      if (state === "howto" || state === "reveal") { clearDamage(); show("lost"); }
+    },
+  });
+
+  async function begin() {
+    unlockAudio();
+    goFullscreen();
+    const r = await Exhibit.claim();
+    if (r === "ok") show("howto");
+    else if (r === "busy") show("busy");
+    else {
+      document.getElementById("errorText").textContent =
+        (lastError ? lastError + ". " : "") + "Check the phone's internet and try again.";
+      show("error");
+    }
+  }
+  document.getElementById("startBtn").onclick = begin;
+  document.getElementById("retryBtn").onclick = begin;
+  document.getElementById("errorRetryBtn").onclick = begin;
+  document.getElementById("lostBtn").onclick = begin;
+  document.getElementById("againBtn").onclick = () => { clearDamage(); show("howto"); };
+  document.getElementById("doneBtn").onclick = () => { clearDamage(); Exhibit.exit(TEXT.thanks); };
+  exitBtn.onclick = () => { clearDamage(); Exhibit.exit(TEXT.thanks); };
+  document.getElementById("demoHit").onclick = () => Exhibit.simulate("HIT");
+  window.addEventListener("keydown", e => { if (e.key === "h" && Exhibit.isDemo) Exhibit.simulate("HIT"); });
+
+  function goFullscreen() {
+    const el = document.documentElement;
+    try {
+      const p = (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el, { navigationUI: "hide" });
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
+  // ===================== the hit =====================
+  const damage = document.getElementById("damage");
+  const flash = document.getElementById("flash");
+  const hint = document.getElementById("hint");
+  const tapCatcher = document.getElementById("tapCatcher");
+  let hintTimer = 0, noiseRaf = 0, hitAt = 0;
+
+  function hit() {
+    if (state !== "howto") return;      // only while waiting on the stand
+    state = "cracked";
+    hitAt = Date.now();
+    exitBtn.classList.remove("on");
+    document.getElementById("demoBar").classList.remove("on");
+    crackSound();
+    try { navigator.vibrate && navigator.vibrate([40, 30, 160]); } catch (e) {}
+
+    // white flash + shake
+    flash.style.transition = "none"; flash.style.opacity = "0.9";
+    requestAnimationFrame(() => { flash.style.transition = "opacity .5s"; flash.style.opacity = "0"; });
+    document.body.classList.add("shake", "broken");
+    setTimeout(() => document.body.classList.remove("shake"), 400);
+
+    buildDamage();
+    damage.classList.add("on");
+    tapCatcher.classList.add("on");
+    hintTimer = setTimeout(() => hint.classList.add("on"), HINT_AFTER_MS);
+  }
+
+  tapCatcher.addEventListener("click", () => {
+    if (state !== "cracked" || Date.now() - hitAt < 1500) return;
+    clearDamage();
+    show("reveal");
+  });
+
+  function clearDamage() {
+    clearTimeout(hintTimer);
+    cancelAnimationFrame(noiseRaf);
+    damage.classList.remove("on");
+    damage.innerHTML = "";
+    hint.classList.remove("on");
+    tapCatcher.classList.remove("on");
+    document.body.classList.remove("broken");
+  }
+
+  // ---------- procedural cracked glass ----------
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function buildDamage() {
+    const W = innerWidth, H = innerHeight;
+    const cx = W * IMPACT_X, cy = H * IMPACT_Y;
+    const R = Math.hypot(W, H);
+    const scale = Math.min(W, H) / 400;
+    const segs = [];       // [x1,y1,x2,y2,dist]
+    const shards = [];
+    const inside = (x, y) => x > -40 && y > -40 && x < W + 40 && y < H + 40;
+
+    // main radial cracks
+    const n = Math.round(rnd(9, 14));
+    const radials = [];
+    for (let i = 0; i < n; i++) {
+      let a = (i / n) * Math.PI * 2 + rnd(-0.22, 0.22);
+      let x = cx, y = cy, d = 0;
+      const pts = [[x, y, 0]];
+      const reach = rnd(0.35, 1.1) * R;
+      while (inside(x, y) && d < reach) {
+        const step = rnd(6, 22) * scale;
+        a += rnd(-0.18, 0.18);
+        const nx = x + Math.cos(a) * step, ny = y + Math.sin(a) * step;
+        d += step;
+        segs.push([x, y, nx, ny, d]);
+        x = nx; y = ny; pts.push([x, y, d]);
+        // branches
+        if (d > 30 * scale && Math.random() < 0.07) branch(x, y, a + rnd(0.35, 0.9) * (Math.random() < .5 ? -1 : 1), d, rnd(50, 220) * scale, 0);
+      }
+      radials.push(pts);
+    }
+
+    function branch(x, y, a, d0, len, depth) {
+      let d = 0;
+      while (d < len && inside(x, y)) {
+        const step = rnd(8, 26) * scale;
+        a += rnd(-0.3, 0.3);
+        const nx = x + Math.cos(a) * step, ny = y + Math.sin(a) * step;
+        d += step;
+        segs.push([x, y, nx, ny, d0 + d + 40]);
+        x = nx; y = ny;
+        if (depth < 1 && Math.random() < 0.06) branch(x, y, a + rnd(-1, 1), d0 + d, len * 0.5, depth + 1);
+      }
+    }
+
+    // concentric "spider web" rings between neighbouring cracks
+    function pointAt(pts, r) {
+      for (const p of pts) if (p[2] >= r) return p;
+      return null;
+    }
+    const rings = [16, 38, 70, 115, 175, 260].map(r => r * scale);
+    rings.forEach((r, ri) => {
+      for (let i = 0; i < n; i++) {
+        if (Math.random() > 0.85 - ri * 0.12) continue;
+        const p = pointAt(radials[i], r * rnd(0.85, 1.15));
+        const q = pointAt(radials[(i + 1) % n], r * rnd(0.85, 1.15));
+        if (!p || !q) continue;
+        const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+        // bend slightly toward the centre
+        const bx = mx + (cx - mx) * rnd(0.05, 0.18), by = my + (cy - my) * rnd(0.05, 0.18);
+        segs.push([p[0], p[1], bx, by, r]);
+        segs.push([bx, by, q[0], q[1], r]);
+        if (ri < 2 && Math.random() < 0.7) {
+          const p0 = pointAt(radials[i], rings[Math.max(0, ri - 1)] * (ri ? 1 : 0.2)) || [cx, cy];
+          const q0 = pointAt(radials[(i + 1) % n], rings[Math.max(0, ri - 1)] * (ri ? 1 : 0.2)) || [cx, cy];
+          shards.push([p0, p, [bx, by], q, q0]);
+        }
+      }
+    });
+
+    // tiny crushed lines at the impact point
+    for (let i = 0; i < 70; i++) {
+      const a = rnd(0, Math.PI * 2), r1 = rnd(0, 12 * scale), r2 = r1 + rnd(2, 9) * scale;
+      segs.push([cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, cx + Math.cos(a + rnd(-.4, .4)) * r2, cy + Math.sin(a + rnd(-.4, .4)) * r2, 2]);
+    }
+
+    // ---- draw (SVG) ----
+    let dark = "", light = "", glint = "", shardSvg = "";
+    for (const s of segs) {
+      const t = clamp(1 - s[4] / (R * 0.75), 0, 1);       // thicker near the impact
+      const w = 0.4 + t * 1.2 + Math.random() * 0.3;
+      const line = `M${s[0].toFixed(1)} ${s[1].toFixed(1)}L${s[2].toFixed(1)} ${s[3].toFixed(1)}`;
+      dark += `<path d="${line}" stroke-width="${(w + 1.2).toFixed(2)}"/>`;
+      light += `<path d="${line}" stroke-width="${w.toFixed(2)}" stroke-opacity="${(0.35 + t * 0.5 + Math.random() * 0.15).toFixed(2)}"/>`;
+      if (Math.random() < 0.18) glint += `<path d="${line}" stroke-width="${(w * 2.6).toFixed(2)}"/>`;
+    }
+    for (const sh of shards) {
+      shardSvg += `<polygon points="${sh.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" ` +
+        `fill="#fff" fill-opacity="${rnd(0.03, 0.16).toFixed(2)}"/>`;
+    }
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="bleed" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#000" stop-opacity="1"/>
+            <stop offset=".55" stop-color="#05000a" stop-opacity=".95"/>
+            <stop offset=".78" stop-color="#2a0040" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#00ffa0" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="blob"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${Math.floor(rnd(1, 999))}"/>
+            <feDisplacementMap in="SourceGraphic" scale="${(38 * scale).toFixed(0)}"/></filter>
+        </defs>
+        <g filter="url(#blob)">
+          <ellipse cx="${cx}" cy="${cy}" rx="${(rnd(55, 85) * scale).toFixed(0)}" ry="${(rnd(45, 75) * scale).toFixed(0)}" fill="url(#bleed)"/>
+          <ellipse cx="${cx + rnd(-30, 30) * scale}" cy="${cy + rnd(10, 60) * scale}" rx="${(rnd(20, 40) * scale).toFixed(0)}" ry="${(rnd(40, 90) * scale).toFixed(0)}" fill="url(#bleed)" opacity=".8"/>
+        </g>
+        <g>${shardSvg}</g>
+        <g fill="none" stroke="#000" stroke-opacity=".55" stroke-linecap="round">${dark}</g>
+        <g fill="none" stroke="#fff" stroke-linecap="round">${light}</g>
+        <g fill="none" stroke="#fff" stroke-opacity=".12" stroke-linecap="round">${glint}</g>
+      </svg>`;
+    damage.innerHTML = svg;
+
+    // ---- LCD damage: coloured lines ----
+    const lines = document.createElement("div");
+    lines.className = "layer";
+    const colors = ["#ff00e6", "#00ff6a", "#ffffff", "#00e1ff", "#ffe600"];
+    const count = Math.round(rnd(3, 7));
+    for (let i = 0; i < count; i++) {
+      const l = document.createElement("div");
+      l.className = "lcdline";
+      const near = Math.random() < 0.6;
+      const x = near ? cx + rnd(-90, 90) * scale : rnd(0, W);
+      l.style.left = x.toFixed(0) + "px";
+      l.style.width = Math.round(rnd(1, 3.5)) + "px";
+      l.style.background = colors[i % colors.length];
+      l.style.animationDelay = rnd(0, 2).toFixed(2) + "s";
+      l.style.animationDuration = rnd(1.4, 3.6).toFixed(2) + "s";
+      if (Math.random() < 0.4) l.style.top = (cy + rnd(-20, 40)).toFixed(0) + "px";
+      lines.appendChild(l);
+    }
+    // one horizontal band
+    const band = document.createElement("div");
+    band.className = "lcdline";
+    Object.assign(band.style, {
+      top: (cy + rnd(30, 120) * scale).toFixed(0) + "px", bottom: "auto", left: "0", right: "0",
+      height: Math.round(rnd(2, 6)) + "px",
+      background: "linear-gradient(90deg,#ff00e6,#00ff6a 30%,#fff 50%,#00e1ff 70%,#ff00e6)",
+      opacity: ".8",
+    });
+    lines.appendChild(band);
+    damage.appendChild(lines);
+
+    // ---- a patch of dead pixels / static ----
+    const cv = document.createElement("canvas");
+    const pw = Math.round(rnd(70, 130) * scale), ph = Math.round(rnd(40, 80) * scale);
+    const px = clamp(cx + rnd(-40, 60) * scale, 0, W - pw), py = clamp(cy + rnd(40, 110) * scale, 0, H - ph);
+    Object.assign(cv.style, { inset: "auto", left: px + "px", top: py + "px", width: pw + "px", height: ph + "px", opacity: ".55",
+                              mixBlendMode: "screen" });
+    cv.width = Math.max(8, Math.round(pw / 3)); cv.height = Math.max(8, Math.round(ph / 3));
+    damage.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    const img = ctx.createImageData(cv.width, cv.height);
+    let last = 0;
+    (function noise(t) {
+      if (t - last > 70) {
+        last = t;
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() < 0.5 ? 0 : Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v * rnd(.6, 1); img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      noiseRaf = requestAnimationFrame(noise);
+    })(0);
+  }
+
+  // ---------- sound (synthesised, no files) ----------
+  let actx = null;
+  function unlockAudio() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      // a silent blip so iOS keeps the audio unlocked
+      const o = actx.createOscillator(), g = actx.createGain();
+      g.gain.value = 0; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.01);
+    } catch (e) { actx = null; }
+  }
+  function crackSound() {
+    if (!actx) return;
+    const t0 = actx.currentTime;
+    // the crack: a short burst of filtered noise
+    const len = Math.floor(actx.sampleRate * 0.35);
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 5);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+    const g = actx.createGain(); g.gain.value = 0.9;
+    src.connect(hp).connect(g).connect(actx.destination); src.start(t0);
+    // glass tinkles
+    for (let i = 0; i < 9; i++) {
+      const o = actx.createOscillator(), og = actx.createGain();
+      const t = t0 + 0.03 + Math.random() * 0.35;
+      o.type = "sine"; o.frequency.value = rnd(3500, 8000);
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.12, t + 0.004);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + rnd(0.05, 0.14));
+      o.connect(og).connect(actx.destination); o.start(t); o.stop(t + 0.2);
+    }
+  }
+})();
+</script>
+</body>
+</html>
