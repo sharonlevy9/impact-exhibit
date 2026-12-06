@@ -1,7 +1,7 @@
 # HANDOFF — IMPACT exhibit (Interaction course)
 
 Handoff from a Claude.ai chat session to Claude Code. Owner: **Sharon Levy** (industrial-design student, HIT). She
-writes in Hebrew and English; reply in the language she uses (usually Hebrew). Project partner: Rotem.
+writes in Hebrew and English; reply in the language she uses (usually Hebrew). Solo project (no partner).
 
 ## What this is
 
