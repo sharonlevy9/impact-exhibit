@@ -132,11 +132,12 @@
   @keyframes flick { 0% { opacity: .95; } 37% { opacity: .55; } 41% { opacity: 1; } 73% { opacity: .2; } 76% { opacity: .9; } }
   #hint {
     position: fixed; z-index: 46; left: 0; right: 0; bottom: calc(var(--u) * 24 + env(safe-area-inset-bottom));
-    text-align: center; font: 500 calc(var(--u) * 11)/1 var(--body); color: #F4EBD68c; letter-spacing: .14em; text-transform: uppercase;
-    opacity: 0; transition: opacity 2s; pointer-events: none;
+    text-align: center; font: 600 calc(var(--u) * 14)/1 var(--body); color: #F4EBD6; letter-spacing: .14em; text-transform: uppercase;
+    text-shadow: 0 0 calc(var(--u) * 6) #000, 0 0 calc(var(--u) * 2) #000;
+    opacity: 0; transition: opacity 1.2s; pointer-events: none;
   }
-  [lang="he"] #hint { letter-spacing: 0; text-transform: none; font-size: calc(var(--u) * 12); }
-  #hint.on { opacity: 1; }
+  [lang="he"] #hint { letter-spacing: 0; text-transform: none; font-size: calc(var(--u) * 15); }
+  #hint.on { opacity: .9; }
   #hint:not(.on) { transition: none; }
   #tapCatcher { position: fixed; inset: 0; z-index: 47; display: none; }
   #tapCatcher.on { display: block; }
@@ -256,7 +257,7 @@
   // e.g. ?x=0.5&y=0.3   (the phone lies face-down, so left/right are mirrored compared to the stand)
   const IMPACT_X = clamp(parseFloat(params.get("x")) || 0.5, 0.05, 0.95);
   const IMPACT_Y = clamp(parseFloat(params.get("y")) || 0.55, 0.05, 0.95);
-  const HINT_AFTER_MS = 5000;   // when the faint "tap" hint appears on the cracked screen
+  const HINT_AFTER_MS = 2500;   // when the faint "tap" hint appears on the cracked screen
   const BUSY_RETRY_MS = 4000;   // "table taken" screen checks again this often
 
   // All the words on the page, in both languages — edit here.
