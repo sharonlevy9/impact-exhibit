@@ -1,116 +1,121 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07070b">
+<meta name="theme-color" content="#0F3B2C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>IMPACT</title>
+<title>FEELING LUCKY?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600;700&display=swap">
 <style>
   :root {
-    --bg: #07070b;
-    --ink: #f4f4f8;
-    --dim: #8a8a9a;
-    --accent: #3cf2c0;
-    --accent2: #ff3d7f;
-    --card: #12121a;
-    --line: #262633;
-    --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+    --felt: #0F3B2C;
+    --felt-deep: #0A2219;
+    --line: #2C5A49;
+    --cream: #F4EBD6;
+    --sage: #B9C7B6;
+    --chip: #D63A2C;
+    --chip-text: #E5483A;
+    --chip-shadow: #9E2A20;
+    --brass: #E9C46A;
+    --go: #7BD88F;
+    --display: "Suez One", Georgia, serif;
+    --body: Rubik, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    /* One design unit = 1px of the 248px-wide phone mockups on the canvas.
+       Everything is sized in units, so the page keeps the canvas proportions on any phone. */
+    --u: calc(min(100vw, 480px) / 248);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; height: 100%; background: var(--felt); color: var(--cream);
+    font: calc(var(--u) * 14)/1.45 var(--body);
     overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
     -webkit-user-select: none; user-select: none;
   }
+  button { font-family: var(--body); }
   #app { position: fixed; inset: 0; }
   .screen {
-    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
-    justify-content: center; text-align: center;
-    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    padding: calc(var(--u) * 72 + env(safe-area-inset-top)) calc(var(--u) * 18) calc(var(--u) * 22 + env(safe-area-inset-bottom));
+    max-width: 480px; margin: 0 auto;
   }
   .screen.on { display: flex; }
+  .grow { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 14); }
+  .center { align-items: center; text-align: center; gap: calc(var(--u) * 20); }
+  .d { font-family: var(--display); font-weight: 400; }
+  .k { font: 500 calc(var(--u) * 11)/1.3 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--sage); }
+  [lang="he"] .k { letter-spacing: 0; text-transform: none; font-size: calc(var(--u) * 12); }
+  .ico { width: calc(var(--u) * 44); height: calc(var(--u) * 44); }
 
-  /* background grid, game-ish */
-  #app::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
-    background-image:
-      linear-gradient(var(--line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 28px 28px;
-    mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%);
-    -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%);
+  /* ---------- buttons ---------- */
+  .btn {
+    appearance: none; width: 100%; height: calc(var(--u) * 54); border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--chip); color: #fff; font: 600 calc(var(--u) * 16)/1 var(--body);
+    box-shadow: 0 calc(var(--u) * 4) 0 var(--chip-shadow); transition: transform .1s, box-shadow .1s, background .1s;
   }
+  .btn:active { transform: translateY(calc(var(--u) * 4)); box-shadow: 0 0 0 var(--chip-shadow); background: #B32C20; }
+  .btn.ghost {
+    height: calc(var(--u) * 48); background: transparent; color: var(--cream); box-shadow: none;
+    border: 1.5px solid var(--cream); font-weight: 500; font-size: calc(var(--u) * 15);
+  }
+  .btn.ghost:active { transform: none; background: #ffffff14; }
+  .stack { display: flex; flex-direction: column; gap: calc(var(--u) * 12); }
+
+  /* ---------- top bar: language switch + exit ---------- */
+  #langSw {
+    position: fixed; z-index: 50; top: calc(var(--u) * 18 + env(safe-area-inset-top)); left: calc(var(--u) * 18);
+    display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; direction: ltr;
+    background: var(--felt);
+  }
+  #langSw button {
+    width: calc(var(--u) * 44); height: calc(var(--u) * 36); min-height: 36px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--sage); font: 600 calc(var(--u) * 13)/1 var(--body); cursor: pointer;
+  }
+  #langSw button[aria-pressed="true"] { background: var(--cream); color: var(--felt); }
+  #exitBtn {
+    position: fixed; z-index: 50; top: calc(var(--u) * 16 + env(safe-area-inset-top)); right: calc(var(--u) * 18);
+    width: calc(var(--u) * 44); height: calc(var(--u) * 44); border-radius: 50%; border: 1px solid var(--line); background: var(--felt);
+    display: none; align-items: center; justify-content: center; cursor: pointer;
+  }
+  #exitBtn svg { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+  #exitBtn.on { display: flex; }
+  [dir="rtl"] #langSw { left: auto; right: calc(var(--u) * 18); }
+  [dir="rtl"] #exitBtn { right: auto; left: calc(var(--u) * 18); }
+  .broken #langSw, .broken #exitBtn { display: none; }
+  .broken .waiting { visibility: hidden; }
 
   /* ---------- start ---------- */
-  .kicker { font: 600 12px/1 var(--mono); letter-spacing: .32em; color: var(--accent); text-transform: uppercase; }
-  .title {
-    font: 900 clamp(56px, 19vw, 104px)/0.95 var(--mono); letter-spacing: -.02em; margin: 14px 0 6px;
-    text-shadow: 3px 0 var(--accent2), -3px 0 var(--accent);
-  }
-  .sub { color: var(--dim); max-width: 28ch; margin: 0 auto 44px; }
-  .btn {
-    appearance: none; border: 0; cursor: pointer; font: 800 18px/1 var(--mono); letter-spacing: .18em;
-    padding: 20px 34px; border-radius: 14px; background: var(--accent); color: #04120d;
-    box-shadow: 0 0 0 4px #3cf2c033, 0 10px 40px #3cf2c055; text-transform: uppercase;
-  }
-  .btn:active { transform: translateY(2px) scale(.98); }
-  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
-  .pulse { animation: pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 12px #3cf2c000, 0 10px 50px #3cf2c088; } }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-
-  .status {
-    position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom));
-    font: 12px/1 var(--mono); color: var(--dim); display: flex; gap: 8px; justify-content: center; align-items: center;
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; }
-  .dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-  .dot.warn { background: #ffb020; }
-  .dot.bad { background: var(--accent2); }
+  .dice { width: calc(var(--u) * 72); height: calc(var(--u) * 72); animation: wobble .6s ease-in-out .3s 1 both; }
+  @keyframes wobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 60% { transform: rotate(9deg); } }
+  .title { font-size: calc(var(--u) * 34); line-height: 1.1; margin: 0; }
+  .sub { color: var(--sage); margin: 0 auto; font-size: calc(var(--u) * 14); line-height: 1.5; }
+  .status { display: flex; gap: calc(var(--u) * 8); justify-content: center; align-items: center; margin-top: calc(var(--u) * 14); }
+  .dot { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px var(--sage); }
+  .dot.ok { background: var(--go); box-shadow: none; }
+  .dot.warn { background: var(--brass); box-shadow: none; }
+  .dot.red { background: var(--chip-text); box-shadow: none; }
 
   /* ---------- how to ---------- */
-  .howto h2 { font: 800 14px/1 var(--mono); letter-spacing: .3em; color: var(--accent); margin: 0 0 22px; }
-  .step {
-    width: min(100%, 360px); display: flex; gap: 16px; align-items: center; text-align: left;
-    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 12px;
-  }
-  .num {
-    flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-    font: 800 16px/1 var(--mono); background: #3cf2c022; color: var(--accent);
-  }
-  .step b { display: block; font-size: 17px; }
-  .step span { color: var(--dim); font-size: 14px; }
-  .anim { flex: none; width: 56px; height: 56px; display: grid; place-items: center; margin-left: auto; }
-  .flip { width: 22px; height: 40px; border-radius: 5px; border: 2px solid var(--ink); position: relative;
-          animation: flip 3s ease-in-out infinite; transform-style: preserve-3d; }
-  .flip::after { content: ""; position: absolute; inset: 3px; border-radius: 2px; background: var(--accent); opacity: .8; }
-  @keyframes flip {
-    0%, 20% { transform: rotateX(0) translateY(0); }
-    50% { transform: rotateX(180deg) translateY(-6px); }
-    70%, 100% { transform: rotateX(180deg) translateY(8px); }
-  }
-  .press { width: 40px; height: 40px; border-radius: 50%; background: var(--accent2); box-shadow: 0 6px 0 #8a1d44;
-           animation: press 1.4s ease-in-out infinite; }
-  @keyframes press { 0%, 60%, 100% { transform: translateY(0); box-shadow: 0 6px 0 #8a1d44; }
-                     70%, 85% { transform: translateY(5px); box-shadow: 0 1px 0 #8a1d44; } }
-  .waiting { margin-top: 22px; font: 600 13px/1 var(--mono); letter-spacing: .12em; color: var(--dim); }
-  .waiting i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
-               margin-right: 8px; animation: blink 1s steps(2) infinite; }
+  .step { display: flex; gap: calc(var(--u) * 14); align-items: center; padding: calc(var(--u) * 14); border: 2px solid var(--line); border-radius: calc(var(--u) * 14); color: var(--sage); }
+  .step.on { border-color: var(--chip-text); color: var(--cream); }
+  .step .n { font-family: var(--display); font-size: calc(var(--u) * 22); line-height: 1; }
+  .step.on .n { color: var(--chip-text); }
+  .step span:last-child { font-size: calc(var(--u) * 15); line-height: 1.35; }
+  .waiting { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 10); }
+  .waiting .dot { animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
-  #exitBtn {
-    position: fixed; z-index: 50; top: calc(12px + env(safe-area-inset-top)); right: 12px;
-    width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #0009;
-    color: var(--ink); font-size: 20px; display: none; cursor: pointer;
-  }
-  #exitBtn.on { display: block; }
-
-  .msg h2 { font: 800 26px/1.2 system-ui, sans-serif; margin: 0 0 10px; }
-  .msg p { color: var(--dim); margin: 0 auto 28px; max-width: 30ch; }
-  .big { font-size: 54px; margin-bottom: 8px; }
+  /* ---------- reveal / states ---------- */
+  .lucky { font-size: calc(var(--u) * 32); line-height: 1.1; color: var(--chip-text); margin: 0; }
+  .h2 { font-size: calc(var(--u) * 22); font-weight: 700; line-height: 1.25; margin: 0; }
+  .h2.d { font-weight: 400; font-size: calc(var(--u) * 28); line-height: 1.15; }
+  .body { font-size: calc(var(--u) * 14); line-height: 1.5; color: var(--sage); margin: 0; }
+  .detail { font-size: calc(var(--u) * 11); color: var(--sage); opacity: .8; margin: 0; word-break: break-word; }
+  .credits { border-top: 1px solid var(--line); padding-top: calc(var(--u) * 14); display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+  .names { font-size: calc(var(--u) * 15); }
 
   /* ---------- damage (cracked screen) ---------- */
   #damage { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; }
@@ -122,92 +127,118 @@
     10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); }
     30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); }
   }
-  .broken #app { filter: contrast(1.15) saturate(.75) brightness(.8); }
+  .broken #app { filter: brightness(.55) saturate(.6) contrast(1.2); }
   .lcdline { position: absolute; top: 0; bottom: 0; animation: flick 2.3s infinite steps(1); }
   @keyframes flick { 0% { opacity: .95; } 37% { opacity: .55; } 41% { opacity: 1; } 73% { opacity: .2; } 76% { opacity: .9; } }
   #hint {
-    position: fixed; z-index: 46; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom));
-    text-align: center; font: 11px/1 var(--mono); color: #fff6; letter-spacing: .1em;
+    position: fixed; z-index: 46; left: 0; right: 0; bottom: calc(var(--u) * 24 + env(safe-area-inset-bottom));
+    text-align: center; font: 500 calc(var(--u) * 11)/1 var(--body); color: #F4EBD68c; letter-spacing: .14em; text-transform: uppercase;
     opacity: 0; transition: opacity 2s; pointer-events: none;
   }
+  [lang="he"] #hint { letter-spacing: 0; text-transform: none; font-size: calc(var(--u) * 12); }
   #hint.on { opacity: 1; }
+  #hint:not(.on) { transition: none; }
   #tapCatcher { position: fixed; inset: 0; z-index: 47; display: none; }
   #tapCatcher.on { display: block; }
 
   /* demo bar */
   #demoBar { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
-             bottom: calc(40px + env(safe-area-inset-bottom)); display: none; gap: 8px; }
+             bottom: calc(var(--u) * 60 + env(safe-area-inset-bottom)); display: none; gap: 8px; }
   #demoBar.on { display: flex; }
-  #demoBar button { font: 700 13px/1 var(--mono); padding: 10px 14px; border-radius: 10px; border: 1px dashed #ffb020;
-                    background: #1a1408; color: #ffb020; letter-spacing: .1em; }
+  #demoBar button { font: 700 13px/1 var(--body); padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--brass);
+                    background: #1a1408; color: var(--brass); letter-spacing: .1em; }
+  @media (prefers-reduced-motion: reduce) { .dice, .waiting .dot { animation: none; } }
 </style>
 </head>
 <body>
 <div id="app">
 
-  <!-- 1. GET STARTED -->
+  <!-- 1. START -->
   <section class="screen on" id="s-start">
-    <div class="kicker" data-t="kicker"></div>
-    <div class="title" data-t="title"></div>
-    <p class="sub" data-t="subtitle"></p>
-    <button class="btn pulse" id="startBtn" data-t="start"></button>
-    <div class="status"><span class="dot" id="netDot"></span><span id="netText">…</span></div>
+    <div class="grow center">
+      <svg class="dice" width="80" height="80" viewBox="0 0 72 72" aria-hidden="true"><rect x="6" y="6" width="60" height="60" rx="12" fill="#F4EBD6"/><circle cx="22" cy="22" r="5" fill="#0F3B2C"/><circle cx="50" cy="50" r="5" fill="#0F3B2C"/><circle cx="36" cy="36" r="5" fill="#E5483A"/></svg>
+      <h1 class="title d" data-t="title"></h1>
+      <p class="sub" data-t="sub"></p>
+    </div>
+    <button class="btn" id="startBtn" data-t="start"></button>
+    <div class="status"><span class="dot" id="netDot"></span><span class="k" id="netText">…</span></div>
   </section>
 
   <!-- 2. HOW TO PLAY -->
-  <section class="screen howto" id="s-howto">
-    <h2 data-t="howtoTitle"></h2>
-    <div class="step">
-      <div class="num">1</div>
-      <div><b data-t="step1"></b><span data-t="step1sub"></span></div>
-      <div class="anim"><div class="flip"></div></div>
+  <section class="screen" id="s-howto">
+    <div class="stack" style="gap:14px">
+      <span class="k" data-t="how"></span>
+      <div class="step on"><span class="n">1</span><span data-t="step1"></span></div>
+      <div class="step"><span class="n">2</span><span data-t="step2"></span></div>
     </div>
-    <div class="step">
-      <div class="num">2</div>
-      <div><b data-t="step2"></b><span data-t="step2sub"></span></div>
-      <div class="anim"><div class="press"></div></div>
-    </div>
-    <div class="waiting"><i></i><span data-t="waiting"></span></div>
+    <div class="waiting"><span class="dot red"></span><span class="k" data-t="wait"></span></div>
   </section>
 
   <!-- busy / error / lost -->
-  <section class="screen msg" id="s-busy">
-    <div class="big">⏳</div>
-    <h2 data-t="busyTitle"></h2>
-    <p data-t="busyText"></p>
-    <button class="btn" id="retryBtn" data-t="retry"></button>
+  <section class="screen" id="s-busy">
+    <div class="grow">
+      <svg class="ico" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#F4EBD6" stroke-width="2"/><path d="M22 11v11l7 5" fill="none" stroke="#F4EBD6" stroke-width="2"/></svg>
+      <h2 class="h2 d" data-t="busyT"></h2>
+      <p class="body" data-t="busyB"></p>
+      <div style="display:flex;align-items:center;gap:8px"><span class="dot warn"></span><span class="k" data-t="auto"></span></div>
+    </div>
+    <button class="btn ghost" id="retryBtn" data-t="retry"></button>
   </section>
 
-  <section class="screen msg" id="s-error">
-    <div class="big">📡</div>
-    <h2 data-t="errorTitle"></h2>
-    <p id="errorText"></p>
+  <section class="screen" id="s-error">
+    <div class="grow">
+      <svg class="ico" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M6 17a23 23 0 0 1 32 0M12 23a15 15 0 0 1 20 0M18 29a7 7 0 0 1 8 0" fill="none" stroke="#F4EBD6" stroke-width="2"/><circle cx="22" cy="35" r="2" fill="#F4EBD6"/><path d="M8 8l28 28" stroke="#E5483A" stroke-width="2"/></svg>
+      <h2 class="h2 d" data-t="offT"></h2>
+      <p class="body" data-t="offB"></p>
+      <p class="detail" id="errorText" dir="ltr"></p>
+    </div>
     <button class="btn" id="errorRetryBtn" data-t="retry"></button>
   </section>
 
-  <section class="screen msg" id="s-lost">
-    <div class="big">⏸</div>
-    <h2 data-t="lostTitle"></h2>
-    <p data-t="lostText"></p>
+  <section class="screen" id="s-lost">
+    <div class="grow">
+      <svg class="ico" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#F4EBD6" stroke-width="2"/><path d="M17 14v16M27 14v16" stroke="#F4EBD6" stroke-width="2"/></svg>
+      <h2 class="h2 d" data-t="pauseT"></h2>
+      <p class="body" data-t="pauseB"></p>
+    </div>
     <button class="btn" id="lostBtn" data-t="again"></button>
   </section>
 
   <!-- 4. REVEAL -->
-  <section class="screen msg" id="s-reveal">
-    <div class="big">😅</div>
-    <h2 data-t="revealTitle"></h2>
-    <p data-t="revealText"></p>
-    <div class="row">
+  <section class="screen" id="s-reveal">
+    <div class="grow">
+      <p class="lucky d" data-t="lucky"></p>
+      <p class="h2" data-t="fine"></p>
+      <p class="body" data-t="pixels"></p>
+    </div>
+    <div class="stack">
       <button class="btn" id="againBtn" data-t="again"></button>
       <button class="btn ghost" id="doneBtn" data-t="exit"></button>
     </div>
   </section>
+
+  <!-- 5. THANKS -->
+  <section class="screen" id="s-thanks">
+    <div class="grow">
+      <p class="h2 d" data-t="thanks"></p>
+      <p class="body" data-t="close"></p>
+    </div>
+    <div class="credits">
+      <span class="k" data-t="by"></span>
+      <span class="names" data-t="names"></span>
+      <span class="k" data-t="course"></span>
+    </div>
+  </section>
 </div>
 
-<button id="exitBtn" aria-label="Exit">✕</button>
+<div id="langSw" role="group" aria-label="Language">
+  <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+  <button type="button" data-lang="he" lang="he" aria-pressed="false">עב</button>
+</div>
+<button id="exitBtn" type="button" aria-label="Exit"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="#F4EBD6" stroke-width="1.8"/></svg></button>
 <div id="damage"></div>
 <div id="flash"></div>
-<div id="hint" data-t="hint"></div>
+<div id="hint" data-t="tap"></div>
 <div id="tapCatcher"></div>
 <div id="demoBar"><button id="demoHit">DEMO: HIT</button></div>
 
@@ -226,58 +257,91 @@
   const IMPACT_X = clamp(parseFloat(params.get("x")) || 0.5, 0.05, 0.95);
   const IMPACT_Y = clamp(parseFloat(params.get("y")) || 0.55, 0.05, 0.95);
   const HINT_AFTER_MS = 5000;   // when the faint "tap" hint appears on the cracked screen
+  const BUSY_RETRY_MS = 4000;   // "table taken" screen checks again this often
 
-  // All the words on the page — translate here.
+  // All the words on the page, in both languages — edit here.
   const TEXT = {
-    kicker: "Interactive station",
-    title: "IMPACT",
-    subtitle: "A short experiment with your phone. Takes 20 seconds.",
-    start: "Press start",
-    howtoTitle: "HOW TO PLAY",
-    step1: "Phone on the stand",
-    step1sub: "Screen facing down",
-    step2: "Press the button",
-    step2sub: "On the stand, then lift your phone",
-    waiting: "WAITING FOR THE BUTTON",
-    busyTitle: "Station in use",
-    busyText: "Someone is playing right now. Wait for them to finish, then try again.",
-    retry: "Try again",
-    errorTitle: "No connection",
-    lostTitle: "Paused",
-    lostText: "You left the page, so the station was freed for the next visitor.",
-    again: "Play again",
-    exit: "Exit",
-    hint: "tap the screen",
-    revealTitle: "Relax — your phone is fine.",
-    revealText: "Not a single pixel was harmed. It was just an image.",
-    thanks: "Thanks for visiting!",
-    netConnecting: "connecting…",
-    netOnline: "online",
-    netOffline: "offline",
-    netDemo: "demo mode",
+    en: {
+      title: "FEELING LUCKY?", sub: "Put your phone down. Press the button. Let's see if luck is on your side.",
+      start: "Roll the dice", how: "How to play", step1: "Lay your phone face-down on the stand", step2: "Press the button",
+      wait: "Your move…", tap: "tap the screen",
+      lucky: "Lucky you.", fine: "Your phone is fine.", pixels: "That crack was only pixels. Here, everyone's lucky.",
+      again: "Play again", exit: "Exit",
+      thanks: "Thanks for playing.", close: "You can close this tab now.", by: "Designed by",
+      names: "Sharon Levy · Ohad Fishbain", course: "Interaction course · HIT · 2026",
+      busyT: "Table taken", busyB: "Someone is playing right now. It takes about 20 seconds.", auto: "Checking again automatically",
+      retry: "Try again", offT: "No connection", offB: "Check your phone's internet, then try again.",
+      pauseT: "Paused", pauseB: "You left the page, so the table was freed for the next player.",
+      netConnecting: "Connecting…", netOnline: "Table ready", netOffline: "Offline", netDemo: "Demo mode",
+    },
+    he: {
+      title: "מרגישים ברי מזל?", sub: "שימו את הטלפון. לחצו על הכפתור. נראה אם המזל לצדכם.",
+      start: "הטילו את הקובייה", how: "איך משחקים", step1: "הניחו את הטלפון על המעמד, מסך כלפי מטה", step2: "לחצו על הכפתור",
+      wait: "התור שלכם…", tap: "געו במסך",
+      lucky: "יש לכם מזל.", fine: "הטלפון שלכם בסדר.", pixels: "הסדק היה רק פיקסלים. כאן כולם ברי מזל.",
+      again: "שחקו שוב", exit: "יציאה",
+      thanks: "תודה ששיחקתם.", close: "אפשר לסגור את הלשונית.", by: "עיצוב",
+      names: "שרון לוי · אוהד פישביין", course: "קורס אינטראקציה · HIT · 2026",
+      busyT: "השולחן תפוס", busyB: "מישהו משחק עכשיו. זה לוקח בערך 20 שניות.", auto: "בודקים שוב אוטומטית",
+      retry: "נסו שוב", offT: "אין חיבור", offB: "בדקו את האינטרנט בטלפון ונסו שוב.",
+      pauseT: "המשחק נעצר", pauseB: "יצאתם מהעמוד, אז השולחן התפנה לשחקן הבא.",
+      netConnecting: "מתחברים…", netOnline: "השולחן מוכן", netOffline: "אין חיבור", netDemo: "מצב הדגמה",
+    },
   };
-  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = TEXT[el.dataset.t] || ""; });
+
+  // ===================== language =====================
+  // ?lang=he / ?lang=en forces a language; otherwise the saved choice, otherwise the phone's language.
+  const LANG_KEY = "exhibit-lang";
+  let lang = params.get("lang");
+  if (!TEXT[lang]) { try { lang = localStorage.getItem(LANG_KEY); } catch (e) { lang = null; } }
+  if (!TEXT[lang]) lang = /^he|^iw/i.test(navigator.language || "") ? "he" : "en";
+  let t = TEXT[lang];
+  let netState = ["connecting", ""];
+
+  function setLang(l) {
+    if (!TEXT[l]) return;
+    lang = l; t = TEXT[l];
+    try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === "he" ? "rtl" : "ltr";
+    document.title = TEXT.en.title;
+    document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t[el.dataset.t] || ""; });
+    document.querySelectorAll("#langSw button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+    document.getElementById("exitBtn").setAttribute("aria-label", t.exit);
+    renderNet();
+  }
+  document.querySelectorAll("#langSw button").forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
 
   // ===================== screens =====================
   let state = "start";
+  let busyTimer = 0;
   const exitBtn = document.getElementById("exitBtn");
   function show(name) {
     state = name;
+    clearTimeout(busyTimer);
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
     exitBtn.classList.toggle("on", name === "howto" || name === "reveal");
     document.getElementById("demoBar").classList.toggle("on", Exhibit.isDemo && name === "howto");
+    if (name === "busy") busyTimer = setTimeout(() => { if (state === "busy") begin(); }, BUSY_RETRY_MS);
   }
 
   // ===================== connection =====================
   const netDot = document.getElementById("netDot");
   const netText = document.getElementById("netText");
   let lastError = "";
+  function renderNet() {
+    const [s, detail] = netState;
+    netDot.className = "dot " + ({ online: "ok", demo: "warn", connecting: "warn" }[s] || "");
+    netText.textContent = { online: t.netOnline, demo: t.netDemo, connecting: t.netConnecting }[s] || t.netOffline;
+    netText.title = detail || "";
+  }
+  setLang(lang);
+
   Exhibit.init({
     project: PROJECT,
     onStatus(s, detail) {
-      netDot.className = "dot " + ({ online: "ok", demo: "warn", connecting: "warn" }[s] || "bad");
-      netText.textContent = { online: TEXT.netOnline, demo: TEXT.netDemo, connecting: TEXT.netConnecting }[s]
-        || (TEXT.netOffline + (detail ? " — " + detail : ""));
+      netState = [s, detail];
+      renderNet();
       if (s === "error" || s === "offline") lastError = detail || "";
     },
     onCommand(cmd) {
@@ -295,18 +359,23 @@
     if (r === "ok") show("howto");
     else if (r === "busy") show("busy");
     else {
-      document.getElementById("errorText").textContent =
-        (lastError ? lastError + ". " : "") + "Check the phone's internet and try again.";
+      document.getElementById("errorText").textContent = lastError;
       show("error");
     }
+  }
+  function finish() {
+    clearDamage();
+    Exhibit.release();
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    show("thanks");
   }
   document.getElementById("startBtn").onclick = begin;
   document.getElementById("retryBtn").onclick = begin;
   document.getElementById("errorRetryBtn").onclick = begin;
   document.getElementById("lostBtn").onclick = begin;
   document.getElementById("againBtn").onclick = () => { clearDamage(); show("howto"); };
-  document.getElementById("doneBtn").onclick = () => { clearDamage(); Exhibit.exit(TEXT.thanks); };
-  exitBtn.onclick = () => { clearDamage(); Exhibit.exit(TEXT.thanks); };
+  document.getElementById("doneBtn").onclick = finish;
+  exitBtn.onclick = finish;
   document.getElementById("demoHit").onclick = () => Exhibit.simulate("HIT");
   window.addEventListener("keydown", e => { if (e.key === "h" && Exhibit.isDemo) Exhibit.simulate("HIT"); });
 
