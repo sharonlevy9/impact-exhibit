@@ -1,4 +1,6 @@
-# HANDOFF — IMPACT exhibit (Interaction course)
+# HANDOFF — FEELING LUCKY? exhibit (Interaction course)
+
+Formerly "IMPACT". The repo name and URLs still say impact-exhibit / projects/crack.
 
 Handoff from a Claude.ai chat session to Claude Code. Owner: **Sharon Levy** (industrial-design student, HIT). She
 writes in Hebrew and English; reply in the language she uses (usually Hebrew). Project partner: Ohad Fishbain.
@@ -41,7 +43,7 @@ CONTROLLER boots ── "crack:HELLO" ──► gateway replies PLACED/LEFT
 
 | Path | What |
 |---|---|
-| `projects/crack/index.html` | Phone page. `TEXT` object at top = all UI strings (English now; may be translated to Hebrew). `?x=&y=` = crack impact point (0–1). `HINT_AFTER_MS`. |
+| `projects/crack/index.html` | Phone page. `TEXT` object at top = all UI strings in English and Hebrew (EN/HE switch, RTL, saved choice, `?lang=`). Design canvas: Claude artifact "IMPACT — Wireframes & Design System", page "A1 · Feeling Lucky (EN/HE)". `?x=&y=` = crack impact point (0–1). `HINT_AFTER_MS`. |
 | `lib/exhibit.js` | Shared phone helper: `Exhibit.init/claim/release/exit/send/simulate`, wake lock, persistent clientId, demo mode. |
 | `lib/config.js` | **Limited** Ably `phones` key (public by design — publish/subscribe/presence on `exhibit:*` and `phone` only). |
 | `lib/ably.min.js` | Vendored `@ably/pubsub-device` 3.3.0 CDN bundle (global `AblyPubSub.createClient`). Ably accounts on MAU pricing require this v3 lib — don't swap for `ably` v2. |
@@ -84,7 +86,7 @@ Not yet confirmed:
 1. Walk Sharon through the end-to-end test (SETUP.md §5); debug from the gateway log.
 2. Tune feel: `STRIKE_MS`, crack impact point (`?x=&y=` to match the solenoid position, mirrored since phone is face-down), timing of hint/reveal.
 3. Translate `TEXT` to Hebrew if she wants (watch RTL: add `dir="rtl"` to text containers).
-4. Possibly: project name/branding (currently "IMPACT"), stand design, gallery-laptop shortcut (the original course kit had a PowerShell shortcut script — not ported).
+4. Possibly: stand design, gallery-laptop shortcut (the original course kit had a PowerShell shortcut script — not ported).
 
 ## Gotchas
 

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exhibit gateway</title>
+<title>Feeling Lucky? — gateway</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;600&display=swap">
 <style>
   :root { --bg:#0d0f14; --card:#161a22; --line:#262c38; --ink:#eef1f6; --dim:#8b93a4;
           --ok:#3cf2c0; --warn:#ffb020; --bad:#ff4d6d; --mono: ui-monospace, Consolas, Menlo, monospace; }
@@ -36,18 +37,21 @@
   .qr .code svg { width:170px; height:170px; }
   .qr a { color:var(--ok); word-break:break-all; font:13px var(--mono); }
   table { width:100%; border-collapse:collapse; font-size:14px; } td { padding:6px 4px; border-bottom:1px solid var(--line); }
-  #big { position:fixed; inset:0; z-index:10; background:#fff; color:#111; display:none; flex-direction:column;
+  #big { position:fixed; inset:0; z-index:10; background:#0F3B2C; color:#F4EBD6; display:none; flex-direction:column;
          align-items:center; justify-content:center; gap:18px; cursor:pointer; }
   #big.on { display:flex; }
-  #big .stat { display:flex; gap:28px; font:600 20px system-ui, sans-serif; }
+  #big .stat { display:flex; gap:28px; font:500 18px Rubik, system-ui, sans-serif; color:#B9C7B6; }
   #big .stat span { display:flex; gap:8px; align-items:center; }
-  #big .code svg { width:min(70vh, 80vw); height:min(70vh, 80vw); }
-  #big h1 { font:900 48px/1 var(--mono); margin:0; letter-spacing:-.02em; }
+  #big .code { background:#fff; padding:18px; border-radius:20px; line-height:0; }
+  #big .code svg { width:min(60vh, 80vw); height:min(60vh, 80vw); }
+  #big h1 { font:400 56px/1.1 "Suez One", Georgia, serif; margin:0; }
+  #big .scan { font:500 22px/1.4 Rubik, system-ui, sans-serif; text-align:center; }
+  #big .scan span { display:block; color:#B9C7B6; font-size:20px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Exhibit gateway</h1>
+  <h1>Feeling Lucky? · gateway</h1>
   <div class="pill"><span class="dot" id="ablyDot"></span>Ably: <b id="ablyState">no key</b></div>
   <div class="pill"><span class="dot" id="usbDot"></span>micro:bit: <b id="usbState">Not connected</b></div>
 </header>
@@ -101,9 +105,9 @@
 <div id="big" title="Click to close">
   <div class="stat"><span><i class="dot" id="bigNetDot"></i><span id="bigNet">Internet: …</span></span>
                     <span><i class="dot" id="bigUsbDot"></i><span id="bigUsb">micro:bit: …</span></span></div>
-  <h1>IMPACT</h1>
+  <h1>FEELING LUCKY?</h1>
   <div class="code" id="qrBig"></div>
-  <div style="font:600 22px system-ui">Scan with your phone camera</div>
+  <div class="scan">Scan with your phone camera<span dir="rtl" lang="he">סרקו עם המצלמה של הטלפון</span></div>
 </div>
 
 <script src="../lib/ably.min.js"></script>
